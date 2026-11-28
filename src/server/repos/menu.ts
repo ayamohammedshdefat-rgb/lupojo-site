@@ -32,7 +32,7 @@ export async function getPublicMenu(): Promise<PublicMenu> {
   const itemsBySection = new Map<string, MenuItem[]>();
   for (const doc of itemsSnap.docs) {
     const item = mapItem(doc.id, doc.data());
-    if (item.visibility !== 'visible' || item.prices.length === 0) continue;
+    if (item.visibility !== 'visible' || item.archived || item.prices.length === 0) continue;
     const s = stats.get(item.id) ?? emptyStats();
     const list = itemsBySection.get(item.sectionId) ?? [];
     list.push({ ...item, stats: s, avg: average(s), topRated: isTopRated(s) });

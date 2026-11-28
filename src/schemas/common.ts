@@ -36,8 +36,23 @@ export const slugSchema = z
   .max(60)
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, { error: 'استخدم أحرفًا إنجليزية صغيرة وأرقامًا وشرطات فقط' });
 
+/**
+ * Image URLs the app serves itself: bundled photos (/menu), dashboard uploads kept in Firestore
+ * (/media) or Firebase Storage download URLs (production bucket or the local emulator).
+ */
+export const imageUrlSchema = z
+  .string()
+  .max(2048)
+  .refine(
+    (u) =>
+      /^\/(?:menu|media)\/[\w.-]+$/.test(u) ||
+      u.startsWith('https://firebasestorage.googleapis.com/') ||
+      /^http:\/\/(?:127\.0\.0\.1|localhost):9199\//.test(u),
+    { error: 'رابط صورة غير مسموح' },
+  );
+
 export const imageRefSchema = z.object({
-  url: z.url(),
+  url: imageUrlSchema,
   path: z.string().min(1),
   width: z.number().int().positive(),
   height: z.number().int().positive(),

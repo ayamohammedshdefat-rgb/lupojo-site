@@ -21,7 +21,11 @@
       "bodyEn": "Made with passion."
     },
     "introEnabled": true,
-    "reviews": { "autoApproveComments": false }
+    "reviews": { "autoApproveComments": false },
+    "social": {
+      "facebook": "https://www.facebook.com/share/1M8XCBAhGC/",
+      "instagram": "https://www.instagram.com/lupo.foodtruck"
+    }
   },
   "sections": [
     {

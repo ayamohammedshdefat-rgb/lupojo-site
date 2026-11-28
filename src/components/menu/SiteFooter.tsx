@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { AtSign, Clock, MapPin, MessageCircle, Phone, ScrollText } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { FacebookIcon, InstagramIcon } from '@/components/icons/social';
 import { En } from '@/components/ui/En';
 import { ar } from '@/i18n/ar';
 import type { SiteSettings } from '@/types/menu';
@@ -20,7 +21,11 @@ function withPassion(text: string): ReactNode {
 }
 
 export function SiteFooter({ settings, markUrl }: { settings: SiteSettings; markUrl: string }) {
-  const { thanks, contact } = settings;
+  const { thanks, contact, social } = settings;
+  const socials = [
+    social.instagram && { key: 'instagram', href: social.instagram, label: ar.social.instagram, icon: <InstagramIcon size={20} /> },
+    social.facebook && { key: 'facebook', href: social.facebook, label: ar.social.facebook, icon: <FacebookIcon size={20} /> },
+  ].filter(Boolean) as { key: string; href: string; label: string; icon: ReactNode }[];
   const contacts = [
     contact.phone && { icon: <Phone size={16} strokeWidth={2} aria-hidden="true" />, label: contact.phone, href: `tel:${contact.phone.replace(/\s/g, '')}`, ltr: true },
     contact.whatsapp && {
@@ -29,7 +34,9 @@ export function SiteFooter({ settings, markUrl }: { settings: SiteSettings; mark
       href: `https://wa.me/${contact.whatsapp.replace(/\D/g, '')}`,
       ltr: true,
     },
-    contact.instagram && {
+    // A full Instagram profile link (social) replaces the older @handle contact.
+    !social.instagram &&
+      contact.instagram && {
       icon: <AtSign size={16} strokeWidth={2} aria-hidden="true" />,
       label: contact.instagram.replace(/^@/, ''),
       href: `https://instagram.com/${contact.instagram.replace(/^@/, '')}`,
@@ -51,6 +58,28 @@ export function SiteFooter({ settings, markUrl }: { settings: SiteSettings; mark
           <En as="p" caps={false} className="font-cairo-light text-sm leading-ui text-muted">
             {thanks.bodyEn}
           </En>
+        )}
+
+        {socials.length > 0 && (
+          <nav aria-label={ar.social.follow} className="mt-7 flex flex-col items-center gap-3" data-social-links>
+            <p className="text-sm leading-ui font-semibold text-muted">{ar.social.follow}</p>
+            <ul className="flex flex-wrap justify-center gap-3">
+              {socials.map((s) => (
+                <li key={s.key}>
+                  <a
+                    href={s.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-social={s.key}
+                    className="glass group inline-flex min-h-12 items-center gap-2.5 rounded-full ps-4 pe-5 text-[15px] leading-ui font-semibold text-fg transition-colors duration-180 hover:border-accent/40 hover:bg-accent/15"
+                  >
+                    <span className="text-accent-hi transition-transform duration-180 ease-lupo group-hover:scale-110">{s.icon}</span>
+                    {s.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
         )}
 
         {contacts.length > 0 && (

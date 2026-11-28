@@ -22,6 +22,17 @@ const num = (v: unknown, fallback = 0): number => (typeof v === 'number' && Numb
 const bool = (v: unknown, fallback = false): boolean => (typeof v === 'boolean' ? v : fallback);
 const obj = (v: unknown): Data => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Data) : {});
 
+/** Only well-formed https URLs ever reach an href. */
+const httpsUrl = (v: unknown): string | undefined => {
+  const s = optStr(v);
+  if (!s) return undefined;
+  try {
+    return new URL(s).protocol === 'https:' ? s : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 /** Firestore Timestamp | Date | ISO string -> ISO string (the repo boundary never leaks Timestamps). */
 export function toISO(v: unknown): string | null {
   if (v instanceof Timestamp) return v.toDate().toISOString();
@@ -89,6 +100,7 @@ export function mapItem(id: string, d: Data): Item {
     visibility: d.visibility === 'hidden' ? 'hidden' : 'visible',
     availability: d.availability === 'unavailable' ? 'unavailable' : 'available',
     unavailableNote: optStr(d.unavailableNote),
+    archived: bool(d.archived),
     order: num(d.order),
     updatedAt: toISO(d.updatedAt),
   };
@@ -121,6 +133,7 @@ function mapBlock(v: unknown): BilingualBlock {
 export function mapSettings(d: Data | undefined): SiteSettings {
   const s = obj(d);
   const contact = obj(s.contact);
+  const social = obj(s.social);
   return {
     brandName: str(s.brandName, 'LUPO'),
     logo: mapImage(s.logo) ?? null,
@@ -139,6 +152,7 @@ export function mapSettings(d: Data | undefined): SiteSettings {
       address: optStr(contact.address),
       hours: optStr(contact.hours),
     },
+    social: { facebook: httpsUrl(social.facebook), instagram: httpsUrl(social.instagram) },
     introEnabled: bool(s.introEnabled, true),
     reviews: { autoApproveComments: bool(obj(s.reviews).autoApproveComments) },
   };

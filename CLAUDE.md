@@ -39,6 +39,9 @@ Full brief: `docs/BRIEF.md` (authoritative). Brand tokens: `docs/brand-tokens.md
   Keep `/` ≤ 180 KB gzip; check with `node scripts/perf/measure-js.mjs http://localhost:3100/` after `next start`.
 - Cache Components + Activity: hidden routes stay mounted. Never keep "closing/open" UI state in React
   state; reset it in a layout effect. Ids must be unique across routes.
+- Dashboard (`/admin`): session cookie `__session` from `POST /api/auth/session`; every page/action re-checks it
+  (`src/server/session.ts`, which calls `connection()`). Archived items (`archived: true`) never reach public repos.
+  Uploads default to Firestore `media/{hash}` served at `/media/<hash>.webp` (`MEDIA_BACKEND=storage` once a bucket exists).
 - Item deep-link 404s come from `src/proxy.ts`: a request-time `notFound()` streams with status 200.
   The intercepted modal route is intentionally not prerendered (stale ISR entries there 404 the first navigation).
 - Commits use Conventional Commits, one per phase step.

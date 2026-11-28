@@ -8,9 +8,25 @@ import { NextResponse, type NextRequest } from 'next/server';
  * /item/<slug> are checked against the visible-slug list (served fresh from the cached menu)
  * and rewritten to a path with no route, which renders the branded 404 with a 404 status.
  * Client-side (RSC) navigations are left alone: the modal renders its own not-found state.
+ *
+ * Dashboard: requests without a session cookie go straight to the sign-in page. This is only a
+ * fast path; every dashboard page, action and route handler verifies the session itself.
  */
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) {
+    const isLogin = pathname === '/admin/login';
+    if (!isLogin && !request.cookies.has('__session')) {
+      const res = NextResponse.redirect(new URL('/admin/login', request.url));
+      res.headers.set('X-Robots-Tag', 'noindex, nofollow');
+      return res;
+    }
+    const res = NextResponse.next();
+    res.headers.set('X-Robots-Tag', 'noindex, nofollow');
+    return res;
+  }
+
   const match = /^\/item\/([^/]+)\/?$/.exec(pathname);
   const isDocument =
     request.method === 'GET' && !request.headers.has('rsc') && !request.headers.has('next-router-prefetch');
@@ -34,5 +50,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/item/:slug*'],
+  matcher: ['/item/:slug*', '/admin', '/admin/:path*'],
 };

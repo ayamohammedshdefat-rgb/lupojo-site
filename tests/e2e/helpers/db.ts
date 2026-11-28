@@ -95,6 +95,42 @@ export async function restoreMenu(request: APIRequestContext) {
   await revalidate(request);
 }
 
+/** Emulator owner account for dashboard tests (created on demand, role claim set). */
+export const TEST_OWNER = { email: 'owner@lupo.test', password: 'lupo-owner-123' } as const;
+
+export async function ensureOwner() {
+  const { getAuth } = await import('firebase-admin/auth');
+  testDb(); // initializes the 'e2e' app
+  const auth = getAuth(getApps().find((a) => a.name === 'e2e'));
+  const user = await auth.getUserByEmail(TEST_OWNER.email).catch(() => null);
+  const uid = user?.uid ?? (await auth.createUser({ email: TEST_OWNER.email, password: TEST_OWNER.password, emailVerified: true })).uid;
+  await auth.setCustomUserClaims(uid, { role: 'owner' });
+}
+
+/** Signs in through the real dashboard form (client SDK -> session cookie). */
+export async function signIn(page: Page, email: string, password: string) {
+  await gotoReady(page, '/admin/login');
+  await page.locator('input[name="email"]').fill(email);
+  await page.locator('input[name="password"]').fill(password);
+  await page.locator('button[type="submit"]').click();
+  await page.waitForURL(/\/admin$/);
+  await page.waitForSelector('html[data-hydrated]', { state: 'attached' });
+}
+
+export async function signInAsOwner(page: Page) {
+  await ensureOwner();
+  await signIn(page, TEST_OWNER.email, TEST_OWNER.password);
+}
+
+/** Removes an emulator Auth account if it exists (test cleanup). */
+export async function deleteAuthUser(email: string) {
+  const { getAuth } = await import('firebase-admin/auth');
+  testDb();
+  const auth = getAuth(getApps().find((a) => a.name === 'e2e'));
+  const user = await auth.getUserByEmail(email).catch(() => null);
+  if (user) await auth.deleteUser(user.uid);
+}
+
 export const formatJD = (fils: number) => {
   const v = fils / 1000;
   const s = v.toFixed(3).replace(/0$/, '');

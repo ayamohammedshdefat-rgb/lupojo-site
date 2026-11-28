@@ -65,11 +65,15 @@ export type Item = {
   visibility: Visibility;
   availability: Availability;
   unavailableNote?: string;
+  /** Archived items are kept (and restorable from the dashboard) but never shown publicly. */
+  archived: boolean;
   order: number;
   updatedAt: string | null;
 };
 
 export type BilingualBlock = { titleAr: string; titleEn: string; bodyAr: string; bodyEn: string };
+
+export type SocialLinks = { facebook?: string; instagram?: string };
 
 export type SiteSettings = {
   brandName: string;
@@ -89,6 +93,8 @@ export type SiteSettings = {
     address?: string;
     hours?: string;
   };
+  /** Full https profile URLs, set by the owner in the dashboard. */
+  social: SocialLinks;
   introEnabled: boolean;
   reviews: { autoApproveComments: boolean };
 };

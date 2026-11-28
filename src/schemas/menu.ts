@@ -53,6 +53,44 @@ const bilingual = z.object({
   bodyEn: plainText(400),
 });
 
+/** An optional https profile URL on one of the given hosts ('' clears it). */
+const profileUrl = (hosts: RegExp, error: string, opts: { dropQuery?: boolean } = {}) =>
+  z
+    .string()
+    .trim()
+    .max(300)
+    .transform((v, ctx) => {
+      if (!v) return undefined;
+      let url: URL;
+      try {
+        url = new URL(v);
+      } catch {
+        ctx.addIssue({ code: 'custom', message: error });
+        return z.NEVER;
+      }
+      if (url.protocol !== 'https:' || !hosts.test(url.hostname)) {
+        ctx.addIssue({ code: 'custom', message: error });
+        return z.NEVER;
+      }
+      // Share links carry tracking parameters (?igsh=, ?hvrq=); the profile URL works without them.
+      if (opts.dropQuery) url.search = '';
+      url.hash = '';
+      return url.toString();
+    });
+
+export const socialLinksSchema = z.object({
+  facebook: profileUrl(
+    /^(?:www\.|m\.|web\.)?(?:facebook\.com|fb\.com|fb\.me)$/i,
+    'رابط فيسبوك غير صحيح. انسخه من صفحتكم على فيسبوك.',
+  ).optional(),
+  instagram: profileUrl(
+    /^(?:www\.)?(?:instagram\.com|instagr\.am)$/i,
+    'رابط إنستغرام غير صحيح. انسخه من حسابكم على إنستغرام.',
+    { dropQuery: true },
+  ).optional(),
+});
+export type SocialLinksInput = z.input<typeof socialLinksSchema>;
+
 /** Owner input for settings/site. */
 export const settingsInputSchema = z.object({
   brandName: requiredText(40),
@@ -74,6 +112,7 @@ export const settingsInputSchema = z.object({
       hours: optionalText(120),
     })
     .prefault({}),
+  social: socialLinksSchema.prefault({}),
   introEnabled: z.boolean(),
   reviews: z.object({ autoApproveComments: z.boolean() }),
 });

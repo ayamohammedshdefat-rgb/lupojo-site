@@ -78,7 +78,7 @@ export async function submitReview(raw: ReviewInput): Promise<SubmitReviewResult
     const db = adminDb();
     const itemSnap = await db.doc(`items/${input.itemId}`).get();
     const item = itemSnap.data();
-    if (!itemSnap.exists || !item || item.visibility !== 'visible') {
+    if (!itemSnap.exists || !item || item.visibility !== 'visible' || item.archived === true) {
       return { ok: false, code: 'not_found', message: ar.errors.unexpected };
     }
     const sectionSnap = await db.doc(`sections/${String(item.sectionId)}`).get();

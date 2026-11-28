@@ -14,7 +14,29 @@ const eslintConfig = defineConfig([
   },
   {
     // App code must never read the seed file: all content comes from Firestore.
+    // The Firebase client SDK is for the dashboard sign-in only (public pages ship no Firebase JS).
     files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/lib/firebase-client.ts', 'src/components/admin/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/scripts/**', '**/seed/**', '**/lupo-menu.json'],
+              message: 'App code must read menu content from Firestore, never from the seed file.',
+            },
+            {
+              group: ['firebase', 'firebase/*', '@/lib/firebase-client'],
+              message: 'The Firebase client SDK is only allowed in the dashboard (src/components/admin).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/lib/firebase-client.ts', 'src/components/admin/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': [
         'error',
