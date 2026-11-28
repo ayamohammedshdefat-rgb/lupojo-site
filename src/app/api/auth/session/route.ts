@@ -12,6 +12,16 @@ const bodySchema = z.object({ idToken: z.string().min(20).max(8192) });
  * Only accounts with the owner/staff claim get a session; everyone else is refused.
  */
 export async function POST(request: Request) {
+  try {
+    return await createSession(request);
+  } catch (err) {
+    // Server-side failure (e.g. Firebase unreachable): a JSON code instead of an HTML 500.
+    console.error('session create failed', err instanceof Error ? err.message.split('\n')[0] : 'unknown');
+    return Response.json({ code: 'server_error' }, { status: 500 });
+  }
+}
+
+async function createSession(request: Request) {
   if (!sameOrigin(request)) return Response.json({ code: 'forbidden' }, { status: 403 });
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ code: 'bad_request' }, { status: 400 });

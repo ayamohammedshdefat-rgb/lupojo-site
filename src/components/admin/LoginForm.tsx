@@ -27,6 +27,7 @@ function messageFor(err: unknown): string {
       case 'auth/configuration-not-found':
         return t.disabled;
     }
+    return `${ar.admin.unexpected} (${err.code})`;
   }
   return ar.admin.unexpected;
 }
@@ -57,7 +58,8 @@ export function LoginForm() {
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { code?: string };
-        setError(body.code === 'no_role' ? t.noRole : ar.admin.unexpected);
+        // The short code helps support tell a server problem from a sign-in problem.
+        setError(body.code === 'no_role' ? t.noRole : `${ar.admin.unexpected} (${body.code ?? res.status})`);
         return;
       }
       router.replace('/admin');
