@@ -1,5 +1,4 @@
 import { connection } from 'next/server';
-import { adminAuth, adminDb, PROJECT_ID, USE_EMULATORS } from '@/server/firebase-admin';
 
 type Check = { ok: true } | { ok: false; error: string };
 
@@ -22,20 +21,27 @@ async function check(fn: () => Promise<unknown>): Promise<Check> {
 
 /**
  * Runtime health of the server's Firebase access (Firestore read + Auth admin call).
- * Used to diagnose hosting setups where the build works but functions can't reach Firebase.
+ * The Admin SDK is imported lazily so a module-load failure (e.g. an unsupported Node version)
+ * is reported here instead of crashing the route.
  */
 export async function GET() {
   await connection();
   const env = {
-    project: PROJECT_ID,
-    emulators: USE_EMULATORS,
+    node: process.version,
     clientEmail: Boolean(process.env.FIREBASE_CLIENT_EMAIL),
     privateKeyBase64: Boolean(process.env.FIREBASE_PRIVATE_KEY_BASE64),
     privateKey: Boolean(process.env.FIREBASE_PRIVATE_KEY),
-    node: process.version,
   };
-  const firestore = await check(() => adminDb().doc('settings/site').get());
-  const auth = await check(() => adminAuth().listUsers(1));
-  const ok = firestore.ok && auth.ok;
-  return Response.json({ ok, env, firestore, auth }, { status: ok ? 200 : 500, headers: { 'Cache-Control': 'no-store' } });
+  let sdk: typeof import('@/server/firebase-admin') | null = null;
+  const load = await check(async () => {
+    sdk = await import('@/server/firebase-admin');
+  });
+  const admin = sdk as typeof import('@/server/firebase-admin') | null;
+  const firestore = admin ? await check(() => admin.adminDb().doc('settings/site').get()) : load;
+  const auth = admin ? await check(() => admin.adminAuth().listUsers(1)) : load;
+  const ok = load.ok && firestore.ok && auth.ok;
+  return Response.json(
+    { ok, env: { ...env, project: admin?.PROJECT_ID ?? null }, load, firestore, auth },
+    { status: ok ? 200 : 500, headers: { 'Cache-Control': 'no-store' } },
+  );
 }
