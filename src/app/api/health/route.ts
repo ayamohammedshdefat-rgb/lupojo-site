@@ -1,4 +1,5 @@
 import { connection } from 'next/server';
+import type * as AdminSdk from '@/server/firebase-admin';
 
 type Check = { ok: true } | { ok: false; error: string };
 
@@ -32,11 +33,11 @@ export async function GET() {
     privateKeyBase64: Boolean(process.env.FIREBASE_PRIVATE_KEY_BASE64),
     privateKey: Boolean(process.env.FIREBASE_PRIVATE_KEY),
   };
-  let sdk: typeof import('@/server/firebase-admin') | null = null;
+  const holder: { sdk?: typeof AdminSdk } = {};
   const load = await check(async () => {
-    sdk = await import('@/server/firebase-admin');
+    holder.sdk = await import('@/server/firebase-admin');
   });
-  const admin = sdk as typeof import('@/server/firebase-admin') | null;
+  const admin = holder.sdk ?? null;
   const firestore = admin ? await check(() => admin.adminDb().doc('settings/site').get()) : load;
   const auth = admin ? await check(() => admin.adminAuth().listUsers(1)) : load;
   const ok = load.ok && firestore.ok && auth.ok;
