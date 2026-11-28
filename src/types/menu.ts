@@ -95,6 +95,8 @@ export type SiteSettings = {
   };
   /** Full https profile URLs, set by the owner in the dashboard. */
   social: SocialLinks;
+  /** Google Maps link to the restaurant (clean pin link), set in the dashboard. */
+  location: { mapsUrl?: string };
   introEnabled: boolean;
   reviews: { autoApproveComments: boolean };
 };

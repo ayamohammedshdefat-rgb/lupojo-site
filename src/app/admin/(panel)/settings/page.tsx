@@ -23,6 +23,7 @@ async function Settings() {
     <SettingsForm
       facebook={settings.social.facebook ?? ''}
       instagram={settings.social.instagram ?? ''}
+      mapsUrl={settings.location.mapsUrl ?? ''}
       autoApproveComments={settings.reviews.autoApproveComments}
     />
   );

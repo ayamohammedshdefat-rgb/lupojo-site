@@ -91,6 +91,60 @@ export const socialLinksSchema = z.object({
 });
 export type SocialLinksInput = z.input<typeof socialLinksSchema>;
 
+const MAPS_TRACKING = ['g_ep', 'g_st', 'entry', 'shorturl', 'utm_source', 'utm_medium', 'utm_campaign'];
+
+/**
+ * A Google Maps link to the restaurant. A link that carries the pin's coordinates becomes a clean
+ * "search" link (opens the Maps app on phones and drops a pin); short share links are kept as-is.
+ */
+export function normalizeMapsUrl(url: URL): string {
+  const raw = decodeURIComponent(url.pathname + url.search);
+  // Pin (!3d/!4d) first, then an explicit query (?query= / ?q=, so saving a clean link is idempotent),
+  // then the viewport centre (@lat,lng).
+  const pin =
+    /!3d(-?\d{1,2}(?:\.\d+)?)!4d(-?\d{1,3}(?:\.\d+)?)/.exec(raw) ??
+    /[?&](?:query|q)=(-?\d{1,2}(?:\.\d+)?),\s*(-?\d{1,3}(?:\.\d+)?)(?:&|$)/.exec(raw) ??
+    /@(-?\d{1,2}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)/.exec(raw);
+  if (pin) {
+    const lat = Number(pin[1]);
+    const lng = Number(pin[2]);
+    if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+      return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+    }
+  }
+  for (const p of MAPS_TRACKING) url.searchParams.delete(p);
+  url.hash = '';
+  return url.toString();
+}
+
+const isMapsUrl = (url: URL) => {
+  const host = url.hostname.toLowerCase();
+  if (host === 'maps.app.goo.gl') return true;
+  if (host === 'goo.gl') return url.pathname.startsWith('/maps');
+  if (/^maps\.google\.[a-z.]{2,7}$/.test(host)) return true;
+  return /^(?:www\.)?google\.[a-z.]{2,7}$/.test(host) && url.pathname.startsWith('/maps');
+};
+
+export const mapsUrlSchema = z
+  .string()
+  .trim()
+  .max(2048)
+  .transform((v, ctx) => {
+    if (!v) return undefined;
+    let url: URL;
+    try {
+      url = new URL(v);
+    } catch {
+      ctx.addIssue({ code: 'custom', message: 'رابط الموقع غير صحيح. انسخه من خرائط Google (زر المشاركة).' });
+      return z.NEVER;
+    }
+    if (url.protocol !== 'https:' || !isMapsUrl(url)) {
+      ctx.addIssue({ code: 'custom', message: 'رابط الموقع غير صحيح. انسخه من خرائط Google (زر المشاركة).' });
+      return z.NEVER;
+    }
+    return normalizeMapsUrl(url);
+  });
+
 /** Owner input for settings/site. */
 export const settingsInputSchema = z.object({
   brandName: requiredText(40),
@@ -113,6 +167,7 @@ export const settingsInputSchema = z.object({
     })
     .prefault({}),
   social: socialLinksSchema.prefault({}),
+  location: z.object({ mapsUrl: mapsUrlSchema.optional() }).prefault({}),
   introEnabled: z.boolean(),
   reviews: z.object({ autoApproveComments: z.boolean() }),
 });

@@ -114,3 +114,29 @@ describe('team members', () => {
     expect(teamRoleChangeSchema.safeParse({ uid: 'u1', role: 'none' }).success).toBe(true);
   });
 });
+
+describe('restaurant location (Google Maps)', () => {
+  it('turns a long place link into a clean pin link', async () => {
+    const { mapsUrlSchema } = await import('@/schemas/menu');
+    const long =
+      'https://www.google.com/maps/place/32%C2%B020\'09.4%22N+36%C2%B011\'57.7%22E/@32.3359489,36.20156,17z/data=!3m1!4b1!4m4!3m3!8m2!3d32.3359489!4d36.1993713?hl=ar&entry=ttu&g_ep=EgoyMDI2MTEyMy4wIKXMDSoASAFQAw%3D%3D';
+    // The pin (!3d/!4d) wins over the viewport centre (@lat,lng).
+    expect(mapsUrlSchema.parse(long)).toBe('https://www.google.com/maps/search/?api=1&query=32.3359489,36.1993713');
+  });
+
+  it('is idempotent: saving the clean link again keeps it unchanged', async () => {
+    const { mapsUrlSchema } = await import('@/schemas/menu');
+    const clean = 'https://www.google.com/maps/search/?api=1&query=32.3359489,36.1993713';
+    expect(mapsUrlSchema.parse(clean)).toBe(clean);
+    expect(mapsUrlSchema.parse(clean.replace(',', '%2C'))).toBe(clean);
+  });
+
+  it('keeps short share links, drops tracking, rejects other sites', async () => {
+    const { mapsUrlSchema } = await import('@/schemas/menu');
+    expect(mapsUrlSchema.parse('https://maps.app.goo.gl/AbC123?g_st=ic')).toBe('https://maps.app.goo.gl/AbC123');
+    expect(mapsUrlSchema.parse('')).toBeUndefined();
+    expect(mapsUrlSchema.safeParse('https://evil.example/maps/place/x').success).toBe(false);
+    expect(mapsUrlSchema.safeParse('https://www.google.com/search?q=lupo').success).toBe(false);
+    expect(mapsUrlSchema.safeParse('http://maps.google.com/?q=1,2').success).toBe(false);
+  });
+});

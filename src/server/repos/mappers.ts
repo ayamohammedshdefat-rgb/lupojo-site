@@ -153,6 +153,7 @@ export function mapSettings(d: Data | undefined): SiteSettings {
       hours: optStr(contact.hours),
     },
     social: { facebook: httpsUrl(social.facebook), instagram: httpsUrl(social.instagram) },
+    location: { mapsUrl: httpsUrl(obj(s.location).mapsUrl) },
     introEnabled: bool(s.introEnabled, true),
     reviews: { autoApproveComments: bool(obj(s.reviews).autoApproveComments) },
   };

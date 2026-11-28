@@ -9,7 +9,7 @@ import {
   requiredText,
   visibilitySchema,
 } from './common';
-import { socialLinksSchema, type ItemInput } from './menu';
+import { mapsUrlSchema, socialLinksSchema, type ItemInput } from './menu';
 
 /**
  * Dashboard form shapes. Inputs stay strings while editing (prices in JD, calories);
@@ -107,6 +107,7 @@ export type ModerationInput = z.infer<typeof moderationSchema>;
 
 export const adminSettingsSchema = z.object({
   social: socialLinksSchema,
+  mapsUrl: mapsUrlSchema.optional(),
   autoApproveComments: z.boolean(),
 });
 export type AdminSettingsInput = z.input<typeof adminSettingsSchema>;

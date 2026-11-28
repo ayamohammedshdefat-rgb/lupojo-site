@@ -146,3 +146,10 @@ test('owner assigns a staff admin, who gets limited access until removed', async
   await staff.close();
   await deleteAuthUser(email);
 });
+
+test('the menu footer links to the restaurant location on Google Maps', async ({ page }) => {
+  await gotoReady(page, '/item/single-smash');
+  const link = page.locator('[data-location-link]');
+  await expect(link).toHaveAttribute('href', 'https://www.google.com/maps/search/?api=1&query=32.3359489,36.1993713');
+  await expect(link).toHaveAttribute('target', '_blank');
+});

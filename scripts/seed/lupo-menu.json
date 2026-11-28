@@ -25,6 +25,9 @@
     "social": {
       "facebook": "https://www.facebook.com/share/1M8XCBAhGC/",
       "instagram": "https://www.instagram.com/lupo.foodtruck"
+    },
+    "location": {
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=32.3359489,36.1993713"
     }
   },
   "sections": [

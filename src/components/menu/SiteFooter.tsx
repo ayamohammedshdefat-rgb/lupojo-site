@@ -60,6 +60,22 @@ export function SiteFooter({ settings, markUrl }: { settings: SiteSettings; mark
           </En>
         )}
 
+        {settings.location.mapsUrl && (
+          <div className="mt-7 flex flex-col items-center gap-3">
+            <p className="text-sm leading-ui font-semibold text-muted">{ar.social.visit}</p>
+            <a
+              href={settings.location.mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-location-link
+              className="group inline-flex min-h-12 items-center gap-2.5 rounded-full bg-accent ps-4 pe-5 text-[15px] leading-ui font-bold text-black shadow-glow transition-colors duration-180 hover:bg-accent-hi"
+            >
+              <MapPin size={20} strokeWidth={1.75} aria-hidden="true" className="transition-transform duration-180 ease-lupo group-hover:-translate-y-0.5" />
+              {ar.social.location}
+            </a>
+          </div>
+        )}
+
         {socials.length > 0 && (
           <nav aria-label={ar.social.follow} className="mt-7 flex flex-col items-center gap-3" data-social-links>
             <p className="text-sm leading-ui font-semibold text-muted">{ar.social.follow}</p>
